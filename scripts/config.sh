@@ -1,13 +1,22 @@
-# family-frame 配置
+# FOTO 配置
 #
 # 被 scripts/_lib.sh 引用（`foto-mode`、`foto-refresh`、`start-kiosk.sh` 都读这里）。
 # 改完保存即可，下一次 cron 或下一次启动就生效，不用重启任何东西。
 # 每一项都可以用同名环境变量临时覆盖，例如：
 #     FOTO_BRIGHTNESS_NIGHT=20 ./scripts/mode.sh night
 
-# ── 天气坐标（必改）────────────────────────────────────────────────
+# 每台机器的私有配置（例如天气坐标）放在 config.local.sh。
+# 该文件已加入 .gitignore；复制 config.local.example.sh 后再编辑。
+_CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$_CONFIG_DIR/config.local.sh" ]; then
+    # shellcheck source=/dev/null
+    . "$_CONFIG_DIR/config.local.sh"
+fi
+unset _CONFIG_DIR
+
+# ── 天气坐标（本地配置优先）────────────────────────────────────────
 # 放的是你所在城市的大致经纬度，只写数字，不要带 ° 号。
-# 下面这组是伦敦市中心，仅作示例；默认不定位到你住的地方。
+# 公共默认值是伦敦市中心，仅作示例；不要把精确家庭坐标写入这个跟踪文件。
 FOTO_LAT="${FOTO_LAT:-51.5074}"
 FOTO_LON="${FOTO_LON:--0.1278}"
 

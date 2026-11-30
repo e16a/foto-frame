@@ -12,10 +12,10 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 import os
 
-# 示例坐标（伦敦市中心）。请改成你自己所在城市 —— 注意别写得太精确，
-# 大致到区一级就够了，这个文件将来可能被别人看到。
-LAT = os.environ.get("FOTO_LAT") or "51.5074"
-LON = os.environ.get("FOTO_LON") or "-0.1278"
+# 隐私边界：坐标离开设备前先降到 0.1° 精度（约 10 公里级别，东西向距离随纬度变化）。
+# 原始坐标应放在被 Git 忽略的 scripts/config.local.sh 中；这里再做一次强制取整。
+LAT = round(float(os.environ.get("FOTO_LAT") or "51.5074"), 1)
+LON = round(float(os.environ.get("FOTO_LON") or "-0.1278"), 1)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "status" / "weather.json"

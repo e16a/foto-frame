@@ -1,4 +1,6 @@
-# family-frame
+# FOTO
+
+**A quiet, private photo display.**
 
 挂在树莓派上的一块小屏：**滚动相册 + 时间 + 天气 + 农历**。白天放照片，夜里只剩一个大时钟。
 
@@ -82,7 +84,13 @@ cd ~/family-frame
 
 然后：
 
-1. 改 `scripts/config.sh` 里的天气坐标（默认是伦敦，示例值）。
+1. 复制本地配置模板并修改天气坐标（默认是伦敦示例值）：
+
+   ```bash
+   cp scripts/config.local.example.sh scripts/config.local.sh
+   ```
+
+   `scripts/config.local.sh` 已加入 `.gitignore`，你的坐标不会进入 Git。
 2. 把照片丢进 `photos/`。
 3. `crontab -e`，粘入 `install.sh` 打印的三行（或者 `./install.sh --cron` 让它自己写）。
 4. 在 `~/.config/labwc/autostart` 加一行开机拉起：
@@ -97,11 +105,11 @@ cd ~/family-frame
 
 ## 配置
 
-全在 `scripts/config.sh`，改完保存即生效，不用重启：
+公共默认值在 `scripts/config.sh`；每台机器的个人设置放在 `scripts/config.local.sh`（由上面的模板复制）。修改后下次 cron 或启动时生效，不用重启。
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `FOTO_LAT` / `FOTO_LON` | `51.5074` / `-0.1278` | 天气坐标（示例值，改成你自己的）|
+| `FOTO_LAT` / `FOTO_LON` | `51.5074` / `-0.1278` | 天气坐标；在 `config.local.sh` 设置，发送前自动四舍五入到 `0.1°` |
 | `FOTO_NIGHT_HOUR` | `21` | 几点入夜 |
 | `FOTO_BRIGHTNESS_DAY` | `100` | 白天亮度 |
 | `FOTO_BRIGHTNESS_NIGHT` | `35` | 夜间亮度 |
@@ -113,7 +121,7 @@ cd ~/family-frame
 
 改两处：
 
-1. `scripts/config.sh` 里的 `FOTO_SCREEN_W/H`；
+1. `scripts/config.local.sh` 里的 `FOTO_SCREEN_W/H`；
 2. `index.html` 顶部 `:root` 里的 `--side-w`（侧栏宽度）、`--time-size`、`--night-time-size`。
 
 侧栏是固定宽度的，相册区吃掉剩下的空间。屏幕越宽，侧栏和字号都要跟着加大，否则字会小得像贴在角上。
@@ -207,7 +215,9 @@ family-frame/
 ├── index.html                  整个界面：相册、时钟、天气、农历、夜间屏（单文件）
 ├── install.sh                  建目录 / 检查依赖 / 打印 crontab 行
 ├── scripts/
-│   ├── config.sh               你唯一需要改的文件
+│   ├── config.sh               公共默认值 + 加载本地配置
+│   ├── config.local.example.sh 本地配置模板（复制后使用）
+│   ├── config.local.sh         个人配置（本地创建，Git 忽略）
 │   ├── _lib.sh                 公共部分：定位根目录、读配置、写亮度
 │   ├── refresh.sh              每分钟：重建清单 + 天气节流 + 维护日/夜模式
 │   ├── mode.sh                 photo | night | auto
@@ -226,16 +236,16 @@ family-frame/
 
 ## 隐私
 
-- 仓库里没有任何真实照片、日志、坐标。演示图是 `tools/make-demo-images.py` 现画的。
-- 运行时唯一的对外请求是 `api.open-meteo.com`，由服务端脚本发起，只带一个四舍五入到城市级的坐标。
+- 仓库里没有任何真实照片、视频、日志或个人坐标。演示图是 `tools/make-demo-images.py` 现画的。
+- 运行时唯一的对外请求是 `api.open-meteo.com`，由本机脚本发起；坐标发送前自动四舍五入到小数点后一位（约 10 公里级别，具体距离随纬度变化），原始坐标只保存在被 Git 忽略的本地配置中。
 - 页面自己只连 `127.0.0.1`，静态服务器也只监听回环地址，局域网里别的机器直接访问不到。
-- `.gitignore` 把 `photos/`、`videos/`、`status/`、`logs/` 全部排除，防止有人（包括未来的自己）顺手 `git add .` 把家里的照片推上去。
+- `.gitignore` 排除 `photos/`、`videos/`、`status/`、`logs/` 和 `scripts/config.local.sh`，防止顺手 `git add .` 时把照片、运行状态或个人坐标推上去。
 
 ---
 
 ## English
 
-A quiet family display for a Raspberry Pi: a shuffled photo slideshow, a clock, local weather and the Chinese lunar date, with a night mode that drops everything except a large clock. It is a single static page driven by a handful of JSON files that a cron job rewrites every minute — no framework, no database, no account, no cloud. Drop images into `photos/` and they join the rotation within a minute; schedule one-off cards (birthdays, anniversaries) with a plain-text timetable. The only outbound request is an hourly weather lookup. Runs about a year unattended on a Pi 5 with a 5-inch 800×480 DSI panel. MIT licensed.
+FOTO is a quiet, private display for a home: a shuffled photo slideshow, a clock, local weather and the Chinese lunar date, with a night mode that drops everything except a large clock. It is a single static page driven by a handful of JSON files that a cron job rewrites every minute — no framework, no database, no account, no cloud. Drop images into `photos/` and they join the rotation within a minute; schedule one-off cards (birthdays, anniversaries) with a plain-text timetable. The only outbound request is an hourly weather lookup; coordinates are rounded to one decimal place before leaving the device, and per-device configuration stays out of Git. Runs about a year unattended on a Pi 5 with a 5-inch 800×480 DSI panel. MIT licensed.
 
 ## License
 

@@ -17,6 +17,9 @@ logs/*.log.*
 # 一次性的入夜时间覆盖
 night-mode-oneoff.txt
 
+# Per-device settings (may contain private weather coordinates)
+scripts/config.local.sh
+
 # 系统杂物
 .DS_Store
 Thumbs.db
