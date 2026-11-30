@@ -41,7 +41,7 @@ set_mode() {
     printf '{\n  "mode": "%s",\n  "brightness": %s,\n  "updated": %s\n}\n' \
         "$mode" "$bright" "$(date +%s)" > "$ROOT/status/display.json"
     set_brightness "$bright" >/dev/null
-    echo "family-frame: mode=$mode brightness=$bright"
+    echo "FOTO: mode=$mode brightness=$bright"
 }
 
 NOW_MIN=$(to_min "$(date +%H:%M)")
@@ -53,9 +53,9 @@ case "$MODE" in
     if [ "$NOW_MIN" -lt "$TARGET_MIN" ]; then
         default_h=$(printf '%02d:00' "$((10#$TARGET_HOUR))")
         if [ "$(target_for_today)" != "$default_h" ]; then
-            echo "family-frame: 入夜被推迟到 $(target_for_today)（night-mode-oneoff.txt），先不切"
+            echo "FOTO: 入夜被推迟到 $(target_for_today)（night-mode-oneoff.txt），先不切"
         else
-            echo "family-frame: 还没到入夜时间 $(target_for_today)，先不切"
+            echo "FOTO: 还没到入夜时间 $(target_for_today)，先不切"
         fi
         exit 0
     fi
