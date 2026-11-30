@@ -22,9 +22,9 @@ set_brightness() {
     if [ -w "$FOTO_BACKLIGHT" ]; then
         echo "$v" > "$FOTO_BACKLIGHT" 2>/dev/null \
             || sudo -n sh -c "echo $v > '$FOTO_BACKLIGHT'" 2>/dev/null \
-            || echo "family-frame: 无法写 $FOTO_BACKLIGHT（需要权限），亮度未改变"
+            || echo "FOTO: 无法写 $FOTO_BACKLIGHT（需要权限），亮度未改变"
     else
-        echo "family-frame: 背光节点 $FOTO_BACKLIGHT 不可写，跳过亮度设置"
+        echo "FOTO: 背光节点 $FOTO_BACKLIGHT 不可写，跳过亮度设置"
     fi
 }
 
