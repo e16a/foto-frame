@@ -23,7 +23,7 @@
 
 > 截图里的照片是程序画出来的示例图（`tools/make-demo-images.py`），不是任何人拍的照片。仓库里不含真实照片。
 
-**在线演示**：<https://e16a.github.io/family-frame/> — 打开就是上面这个界面，照片、天气都是假数据。
+**在线演示**：<https://e16a.github.io/foto-frame/> — 打开就是上面这个界面，照片、天气都是假数据。
 加 `?mode=night` 可以立刻看夜间版。
 
 ---
@@ -77,8 +77,8 @@ crontab 三行：
 ## 安装
 
 ```bash
-git clone https://github.com/e16a/family-frame.git ~/family-frame
-cd ~/family-frame
+git clone https://github.com/e16a/foto-frame.git ~/foto-frame
+cd ~/foto-frame
 ./install.sh          # 建目录、加执行位、检查依赖、打印要粘的行
 ```
 
@@ -96,7 +96,7 @@ cd ~/family-frame
 4. 在 `~/.config/labwc/autostart` 加一行开机拉起：
 
    ```sh
-   ~/family-frame/scripts/start-kiosk.sh &
+   ~/foto-frame/scripts/start-kiosk.sh &
    ```
 
 5. `./scripts/start-kiosk.sh` 手动跑一次看效果。
@@ -211,7 +211,7 @@ MIPI 面板在这套系统里报成 `11-0045`。换面板名字会变，所以�
 ## 目录
 
 ```
-family-frame/
+foto-frame/
 ├── index.html                  整个界面：相册、时钟、天气、农历、夜间屏（单文件）
 ├── install.sh                  建目录 / 检查依赖 / 打印 crontab 行
 ├── scripts/
