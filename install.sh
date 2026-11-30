@@ -11,7 +11,7 @@ cd "$HERE"
 # shellcheck source=/dev/null
 [ -f scripts/config.sh ] && . scripts/config.sh
 
-echo "family-frame 装在: $HERE"
+echo "FOTO 装在: $HERE"
 echo
 
 mkdir -p photos/cards videos status logs
@@ -49,14 +49,14 @@ echo "$CRON_MORNING"
 echo
 
 if [ "${1:-}" = "--cron" ]; then
-    if crontab -l 2>/dev/null | grep -q "family-frame"; then
-        echo "crontab 里已经有 family-frame 的条目，跳过（避免重复）。"
+    if crontab -l 2>/dev/null | grep -Eq "family-frame|foto-frame"; then
+        echo "crontab 里已经有 FOTO 的条目，跳过（避免重复）。"
     else
         ( crontab -l 2>/dev/null; \
-          echo "# ── family-frame ──"; \
+          echo "# ── FOTO ──"; \
           echo "$CRON_REFRESH"; echo "$CRON_NIGHT"; echo "$CRON_MORNING" ) | crontab -
         echo "已写入 crontab。"
     fi
 fi
 
-echo "下一步：改 scripts/config.sh 里的天气坐标，然后把照片丢进 photos/。"
+echo "下一步：复制 scripts/config.local.example.sh 为 scripts/config.local.sh，按需设置天气坐标，然后把照片丢进 photos/。"
