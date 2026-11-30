@@ -1,0 +1,23 @@
+# ── 你自己家的东西：永远不要提交 ──────────────────────────────
+# 照片和视频（含 EXIF 里的时间、地点）
+photos/**
+!photos/.gitkeep
+!photos/cards/
+photos/cards/*
+!photos/cards/schedule.example.txt
+
+videos/**
+!videos/.gitkeep
+
+# 运行期状态，每台机器自己生成
+status/*.json
+logs/*.log
+logs/*.log.*
+
+# 一次性的入夜时间覆盖
+night-mode-oneoff.txt
+
+# 系统杂物
+.DS_Store
+Thumbs.db
+__pycache__/

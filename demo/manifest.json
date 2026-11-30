@@ -1,0 +1,11 @@
+{
+  "note": "演示用清单。真机上这一份由 scripts/make-manifest.py 生成到 status/manifest.json，页面优先读它，没有再退到这里。",
+  "updated": 0,
+  "count": 4,
+  "items": [
+    { "type": "image", "src": "demo/photos/01-dawn-ridge.jpg" },
+    { "type": "image", "src": "demo/photos/02-dusk-water.jpg" },
+    { "type": "image", "src": "demo/photos/03-bokeh-night.jpg" },
+    { "type": "image", "src": "demo/photos/04-rain-glass.jpg" }
+  ]
+}

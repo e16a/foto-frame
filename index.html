@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Frame</title>
+<style>
+  /* ── 换屏只改这三行 ──────────────────────────────────────────────
+     默认值来自 5 寸 800×480 MIPI 屏：侧栏 220px，相册区 580×480。
+     屏幕更宽就把 --side-w 加大、字号一起加大；屏幕更小就反过来。 */
+  :root {
+    --side-w: 220px;
+    --time-size: 46px;
+    --night-time-size: 156px;
+  }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    color: white;
+  }
+
+  body {
+    display: grid;
+    grid-template-columns: 1fr var(--side-w);
+    grid-template-rows: 100vh;
+  }
+
+  body.night-mode { display: block; }
+
+  body.night-mode #stage,
+  body.night-mode #side { display: none; }
+
+  #stage {
+    position: relative;
+    min-width: 0;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+  }
+
+  .photo-frame {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+  }
+
+  /* 照片一律 contain：竖构图会留黑边，不做模糊背景。
+     这台机器（Pi 5 + V3D/ANGLE 合成）上，把照片的模糊副本垫在底下会让
+     整个合成面被错误地以约 41% 不透明度叠加，屏幕上的照片对比度只剩四成，
+     看上去像蒙了一层灰。实测去掉后恢复到 98~99.6%。所以背景是纯黑。 */
+  .photo-main {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    image-orientation: from-image;
+    background: transparent;
+  }
+
+  #stage video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+  }
+
+  #empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: rgba(255,255,255,0.72);
+    font-size: 42px;
+    letter-spacing: 0.08em;
+  }
+
+  #empty[hidden] { display: none; }
+
+  #side {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 8px 8px 8px 0;
+    box-sizing: border-box;
+    background: #050505;
+  }
+
+  .card {
+    border-radius: 18px;
+    background: rgba(255,255,255,0.08);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  #time {
+    font-size: var(--time-size);
+    font-weight: 850;
+    letter-spacing: 0.02em;
+  }
+
+  #date {
+    margin-top: 8px;
+    font-size: 19px;
+    opacity: 0.92;
+  }
+
+  #weekday {
+    margin-top: 5px;
+    font-size: 16px;
+    opacity: 0.78;
+  }
+
+  #weatherIcon,
+  #lunarIcon {
+    width: 88px;
+    height: 42px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    font-weight: 900;
+    background: rgba(255,255,255,0.14);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    margin-bottom: 14px;
+  }
+
+  #weatherTemp {
+    font-size: 42px;
+    font-weight: 850;
+  }
+
+  #weatherText {
+    margin-top: 7px;
+    font-size: 20px;
+    opacity: 0.92;
+  }
+
+  #lunarDate {
+    font-size: 34px;
+    font-weight: 850;
+    margin-bottom: 10px;
+  }
+
+  #lunarFest {
+    font-size: 20px;
+    opacity: 0.92;
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #night-screen { display: none; }
+
+  body.night-mode #night-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    place-items: center;
+    background: #000;
+    color: rgba(255,255,255,0.86);
+  }
+
+  #night-time {
+    grid-row: 2;
+    font-size: var(--night-time-size);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 0.95;
+  }
+
+  #night-date {
+    grid-row: 3;
+    margin-top: 18px;
+    font-size: 34px;
+    font-weight: 700;
+    opacity: 0.76;
+  }
+
+  #night-info {
+    grid-row: 4;
+    margin-top: 22px;
+    display: flex;
+    gap: 26px;
+    font-size: 24px;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  .night-chip {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+</style>
+</head>
+
+<body>
+  <main id="stage">
+    <div id="empty" hidden>family-frame</div>
+  </main>
+
+  <aside id="side">
+    <section class="card">
+      <div id="time">--:--</div>
+      <div id="date">----/--/--</div>
+      <div id="weekday">星期-</div>
+    </section>
+
+    <section class="card">
+      <div id="weatherIcon">天气</div>
+      <div id="weatherTemp">--°</div>
+      <div id="weatherText">--</div>
+    </section>
+
+    <section class="card">
+      <div id="lunarIcon">农历</div>
+      <div id="lunarDate">--</div>
+      <div id="lunarFest">今日无节日</div>
+    </section>
+  </aside>
+
+  <section id="night-screen">
+    <div id="night-time">--:--</div>
+    <div id="night-date">----/--/-- 星期-</div>
+    <div id="night-info">
+      <span class="night-chip" id="night-weather">天气 --°</span>
+      <span class="night-chip" id="night-lunar">农历 --</span>
+    </div>
+  </section>
+
+<script>
+// ── 三个可以按口味调的常数 ─────────────────────────────────────────
+const PHOTO_SECONDS = 18;   // 每张照片停留多久（秒）
+const VIDEO_SECONDS = 90;   // 视频兜底上限（秒），正常按播放结束切
+const CACHE_BUST = true;    // 同名文件被替换后是否强制重新加载
+
+const params = new URLSearchParams(location.search);
+// ?mode=night / ?mode=photo 可以立刻切模式看效果，不必等到晚上。
+const FORCED_MODE = params.get("mode");
+
+const stage = document.getElementById("stage");
+const empty = document.getElementById("empty");
+
+let items = [];
+let currentTimer = null;
+let manifestSignature = "";
+let displayMode = "photo";
+let currentWeatherText = "--";
+let currentWeatherTemp = "--°";
+let lastVideoRequestId = null;
+
+/* 先读 status/，没有再退到 demo/。
+   这样一份页面同时是：真机的相册界面、以及没照片时能自己跑起来的演示。 */
+async function getJSON(primary, fallback) {
+  for (const p of [primary, fallback]) {
+    if (!p) continue;
+    try {
+      const url = CACHE_BUST ? p + (p.includes("?") ? "&" : "?") + "ts=" + Date.now() : p;
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      return await r.json();
+    } catch (e) {
+      /* try next */
+    }
+  }
+  return null;
+}
+
+function shuffle(arr) {
+  return arr
+    .map(v => [Math.random(), v])
+    .sort((a, b) => a[0] - b[0])
+    .map(x => x[1]);
+}
+
+function clearStage() {
+  if (currentTimer) {
+    clearTimeout(currentTimer);
+    currentTimer = null;
+  }
+
+  for (const child of Array.from(stage.children)) {
+    if (child !== empty) child.remove();
+  }
+}
+
+async function loadManifest(forceReshuffle = false) {
+  const data = await getJSON("status/manifest.json", "demo/manifest.json");
+  const rawItems = (data && data.items) || [];
+  const sig = JSON.stringify(rawItems.map(x => x.src + "|" + x.type));
+
+  if (forceReshuffle || sig !== manifestSignature) {
+    manifestSignature = sig;
+    items = shuffle(rawItems);
+  }
+}
+
+function showImage(item) {
+  if (displayMode !== "photo") return;
+
+  clearStage();
+  empty.hidden = true;
+
+  const img = document.createElement("img");
+  img.className = "photo-main";
+  img.onerror = nextMedia;
+  img.src = item.src + (item.src.includes("?") ? "&" : "?") + "v=" + Date.now();
+
+  stage.appendChild(img);
+
+  currentTimer = setTimeout(nextMedia, PHOTO_SECONDS * 1000);
+}
+
+function showVideo(item) {
+  if (displayMode !== "photo") return;
+
+  clearStage();
+  empty.hidden = true;
+
+  const v = document.createElement("video");
+  v.src = item.src;
+  v.autoplay = true;
+  v.muted = false;
+  v.volume = 0.75;
+  v.playsInline = true;
+  v.onended = nextMedia;
+  v.onerror = nextMedia;
+
+  stage.appendChild(v);
+
+  const playResult = v.play();
+  if (playResult && typeof playResult.catch === "function") {
+    playResult.catch(() => {
+      v.muted = true;
+      v.play().catch(nextMedia);
+    });
+  }
+
+  currentTimer = setTimeout(nextMedia, VIDEO_SECONDS * 1000);
+}
+
+async function checkVideoRequest() {
+  if (displayMode !== "photo") return;
+
+  const req = await getJSON("status/video_request.json", null);
+  if (!req || !req.src || !req.id) return;
+  if (req.id === lastVideoRequestId) return;
+
+  lastVideoRequestId = req.id;
+  showVideo({ type: "video", src: req.src });
+}
+
+function nextMedia() {
+  if (displayMode !== "photo") return;
+
+  if (!items.length) {
+    clearStage();
+    empty.hidden = false;
+    stage.appendChild(empty);
+
+    setTimeout(async () => {
+      await loadManifest(true);
+      nextMedia();
+    }, 15000);
+    return;
+  }
+
+  const item = items.shift();
+  items.push(item);
+
+  if (item.type === "video") {
+    showVideo(item);
+  } else {
+    showImage(item);
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+
+  const timeText = now.toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  const dateText = now.toLocaleDateString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const weekdayText = now.toLocaleDateString("zh-CN", { weekday: "long" });
+
+  document.getElementById("time").textContent = timeText;
+  document.getElementById("date").textContent = dateText;
+  document.getElementById("weekday").textContent = weekdayText;
+
+  document.getElementById("night-time").textContent = timeText;
+  document.getElementById("night-date").textContent = dateText + " " + weekdayText;
+}
+
+async function updateWeather() {
+  const w = await getJSON("status/weather.json", "demo/weather.json");
+
+  if (w && w.temp !== undefined && w.temp !== "--") {
+    currentWeatherTemp = `${w.temp}°`;
+    currentWeatherText = w.text || "--";
+  } else {
+    currentWeatherTemp = "--°";
+    currentWeatherText = "--";
+  }
+
+  document.getElementById("weatherIcon").textContent = "天气";
+  document.getElementById("weatherTemp").textContent = currentWeatherTemp;
+  document.getElementById("weatherText").textContent = currentWeatherText;
+  document.getElementById("night-weather").textContent =
+    currentWeatherText + " " + currentWeatherTemp;
+}
+
+/* 农历：用浏览器自带的 chinese 历法，不引任何库。
+   Intl 在不同平台给的字符串不一致（"十一月" / "11月" / "冬月初三"），
+   所以下面把月、日拆开各自归一，认不出来就退回原字符串。 */
+function chineseNumberToInt(raw) {
+  const s = String(raw).replace(/\s/g, "").replace(/[日号]/g, "");
+
+  const direct = {
+    "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+    "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
+    "十一": 11, "十二": 12, "十三": 13, "十四": 14, "十五": 15,
+    "十六": 16, "十七": 17, "十八": 18, "十九": 19, "二十": 20,
+    "廿一": 21, "廿二": 22, "廿三": 23, "廿四": 24, "廿五": 25,
+    "廿六": 26, "廿七": 27, "廿八": 28, "廿九": 29, "三十": 30
+  };
+
+  if (direct[s]) return direct[s];
+
+  const digits = Number(s.replace(/[^\d]/g, ""));
+  if (!Number.isNaN(digits) && digits > 0) return digits;
+
+  return null;
+}
+
+function lunarDayName(day) {
+  const raw = String(day).replace(/\s/g, "");
+
+  if (/^(初|十|廿|三十)/.test(raw)) return raw;
+
+  const n = chineseNumberToInt(raw);
+
+  const names = {
+    1: "初一", 2: "初二", 3: "初三", 4: "初四", 5: "初五",
+    6: "初六", 7: "初七", 8: "初八", 9: "初九", 10: "初十",
+    11: "十一", 12: "十二", 13: "十三", 14: "十四", 15: "十五",
+    16: "十六", 17: "十七", 18: "十八", 19: "十九", 20: "二十",
+    21: "廿一", 22: "廿二", 23: "廿三", 24: "廿四", 25: "廿五",
+    26: "廿六", 27: "廿七", 28: "廿八", 29: "廿九", 30: "三十"
+  };
+
+  return names[n] || raw;
+}
+
+function lunarMonthName(month) {
+  const raw = String(month).replace(/\s/g, "");
+  const isLeap = raw.includes("闰");
+  const clean = raw.replace("闰", "");
+
+  const chineseMonthMap = {
+    "一月": 1, "正月": 1, "二月": 2, "三月": 3, "四月": 4,
+    "五月": 5, "六月": 6, "七月": 7, "八月": 8, "九月": 9,
+    "十月": 10, "十一月": 11, "冬月": 11, "十二月": 12, "腊月": 12
+  };
+
+  let n = chineseMonthMap[clean];
+  if (!n) n = Number(clean.replace(/[^\d]/g, ""));
+
+  const names = {
+    1: "正月", 2: "二月", 3: "三月", 4: "四月", 5: "五月", 6: "六月",
+    7: "七月", 8: "八月", 9: "九月", 10: "十月", 11: "冬月", 12: "腊月"
+  };
+
+  const result = names[n] || clean;
+  return isLeap ? "闰" + result : result;
+}
+
+function getLunarParts(date) {
+  try {
+    const fmt = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
+      month: "numeric",
+      day: "numeric"
+    });
+
+    const parts = fmt.formatToParts(date);
+    let month = "";
+    let day = "";
+
+    for (const p of parts) {
+      if (p.type === "month") month = lunarMonthName(p.value);
+      if (p.type === "day") day = lunarDayName(p.value);
+    }
+
+    if (month && day) return { month, day, text: month + day };
+
+    return {
+      month: "",
+      day: "",
+      text: String(fmt.format(date)).replace(/\s/g, "")
+        .replace("十一月", "冬月").replace("十二月", "腊月")
+    };
+  } catch (e) {
+    return { month: "", day: "", text: "--" };
+  }
+}
+
+function getLunarFestival(month, day) {
+  const map = {
+    "正月初一": "春节", "正月初二": "春节", "正月初三": "春节",
+    "正月十五": "元宵", "二月初二": "龙抬头", "五月初五": "端午",
+    "七月初七": "七夕", "八月十五": "中秋", "九月初九": "重阳",
+    "腊月初八": "腊八", "腊月廿三": "小年", "腊月廿四": "小年"
+  };
+
+  return map[month + day] || "今日无节日";
+}
+
+function updateLunar() {
+  const lunar = getLunarParts(new Date());
+
+  document.getElementById("lunarIcon").textContent = "农历";
+  document.getElementById("lunarDate").textContent = lunar.text;
+  document.getElementById("lunarFest").textContent =
+    getLunarFestival(lunar.month, lunar.day);
+  document.getElementById("night-lunar").textContent = "农历 " + lunar.text;
+}
+
+function applyMode(mode) {
+  if (mode === displayMode) return;
+  displayMode = mode;
+
+  if (mode === "night") {
+    document.body.classList.add("night-mode");
+
+    if (currentTimer) {
+      clearTimeout(currentTimer);
+      currentTimer = null;
+    }
+
+    for (const v of stage.querySelectorAll("video")) {
+      try { v.pause(); } catch (e) {}
+    }
+  } else {
+    document.body.classList.remove("night-mode");
+  }
+}
+
+async function updateDisplayMode() {
+  if (FORCED_MODE === "night" || FORCED_MODE === "photo") {
+    const before = displayMode;
+    applyMode(FORCED_MODE);
+    if (before === "night" && FORCED_MODE === "photo") {
+      await loadManifest(true);
+      nextMedia();
+    }
+    return;
+  }
+
+  const d = await getJSON("status/display.json", null);
+  const newMode = d && d.mode === "night" ? "night" : "photo";
+
+  if (newMode === displayMode) return;
+  applyMode(newMode);
+
+  if (newMode === "photo") {
+    await loadManifest(true);
+    nextMedia();
+  }
+}
+
+(async function main() {
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  updateLunar();
+  setInterval(updateLunar, 60 * 60 * 1000);
+
+  updateWeather();
+  setInterval(updateWeather, 10 * 60 * 1000);
+
+  await loadManifest(true);
+
+  if (FORCED_MODE === "night") {
+    applyMode("night");
+  } else {
+    await updateDisplayMode();
+    nextMedia();
+  }
+
+  setInterval(updateDisplayMode, 5000);
+
+  setInterval(async () => {
+    await loadManifest(false);
+  }, 60 * 1000);
+
+  setInterval(checkVideoRequest, 5000);
+})();
+</script>
+</body>
+</html>

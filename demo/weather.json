@@ -1,0 +1,7 @@
+{
+  "note": "演示用假数据，仅在没有 status/weather.json 时使用。",
+  "updated": 0,
+  "temp": 18.4,
+  "code": 1,
+  "text": "多云"
+}
